@@ -1,32 +1,44 @@
-CREATE OR REPLACE FUNCTION fn_rata_rata_harga(
-    p_id_komoditas INT,
-    p_id_pasar INT
+-- =========================================
+-- HARGAPASAR ACEH
+-- Database: Oracle Database XE
+-- File: procedure.sql
+-- =========================================
+
+
+-- 1. FUNCTION PEMBANDING HARGA
+CREATE OR REPLACE FUNCTION fn_harga_pembanding (
+    p_id_komoditas IN NUMBER,
+    p_id_pasar IN NUMBER,
+    p_tanggal IN TIMESTAMP
 )
-RETURNS NUMERIC(12,2) AS $$
-DECLARE
-    v_rata_rata NUMERIC(12,2);
+RETURN NUMBER
+IS
+    v_pembanding NUMBER;
 BEGIN
     SELECT AVG(harga)
-    INTO v_rata_rata
+    INTO v_pembanding
     FROM laporan_harga
     WHERE id_komoditas = p_id_komoditas
       AND id_pasar = p_id_pasar
-      AND status = 'terverifikasi';
+      AND status = 'terverifikasi'
+      AND tanggal_laporan >=
+          p_tanggal - INTERVAL '7' DAY
+      AND tanggal_laporan < p_tanggal;
 
-    RETURN v_rata_rata;
-END;
-$$ LANGUAGE plpgsql;
+    IF v_pembanding IS NULL THEN
+        SELECT MAX(harga_referensi)
+            KEEP (
+                DENSE_RANK LAST
+                ORDER BY tanggal_berlaku
+            )
+        INTO v_pembanding
+        FROM harga_acuan
+        WHERE id_komoditas = p_id_komoditas
+          AND id_pasar = p_id_pasar
+          AND tanggal_berlaku <=
+              TRUNC(CAST(p_tanggal AS DATE));
+    END IF;
 
-
-CREATE OR REPLACE PROCEDURE sp_verifikasi_laporan(
-    p_id_laporan INT
-)
-LANGUAGE plpgsql
-AS $$
-BEGIN
-    UPDATE laporan_harga
-    SET status = 'terverifikasi'
-    WHERE id_laporan = p_id_laporan
-      AND status = 'menunggu';
-END;
-$$;
+    RETURN v_pembanding;
+END fn_harga_pembanding;
+/
