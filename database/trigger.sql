@@ -1,56 +1,110 @@
-CREATE OR REPLACE FUNCTION fn_deteksi_anomali()
-RETURNS TRIGGER AS $$
-DECLARE
-    v_harga_pembanding NUMERIC(12,2);
-    v_selisih NUMERIC(8,2);
-BEGIN
-    SELECT AVG(harga)
-    INTO v_harga_pembanding
-    FROM laporan_harga
-    WHERE id_komoditas = NEW.id_komoditas
-      AND id_pasar = NEW.id_pasar
-      AND tanggal_laporan >=
-          NEW.tanggal_laporan - INTERVAL '7 days'
-      AND id_laporan <> NEW.id_laporan
-      AND status = 'terverifikasi';
 
-    IF v_harga_pembanding IS NULL OR v_harga_pembanding = 0 THEN
-        SELECT harga_referensi
-        INTO v_harga_pembanding
-        FROM harga_acuan
-        WHERE id_komoditas = NEW.id_komoditas
-        ORDER BY tanggal_berlaku DESC
-        LIMIT 1;
-    END IF;
+-- =========================================
+-- HARGAPASAR ACEH
+-- Database: Oracle Database XE
+-- File: trigger.sql
+-- =========================================
 
-    IF v_harga_pembanding IS NOT NULL
-       AND v_harga_pembanding <> 0 THEN
+CREATE OR REPLACE TRIGGER trg_deteksi_anomali
+FOR INSERT ON laporan_harga
+COMPOUND TRIGGER
 
-        v_selisih :=
-            ABS(NEW.harga - v_harga_pembanding)
-            / v_harga_pembanding * 100;
+    TYPE t_daftar_id IS TABLE OF NUMBER
+        INDEX BY PLS_INTEGER;
 
-        IF v_selisih > 20 THEN
-            INSERT INTO log_anomali (
-                id_laporan,
-                harga_dilaporkan,
-                harga_pembanding,
-                persentase_selisih
-            )
-            VALUES (
-                NEW.id_laporan,
-                NEW.harga,
-                v_harga_pembanding,
-                v_selisih
-            );
-        END IF;
-    END IF;
+    daftar_id t_daftar_id;
+    jumlah_data PLS_INTEGER := 0;
 
-    RETURN NEW;
-END;
-$$ LANGUAGE plpgsql;
+    BEFORE EACH ROW IS
+    BEGIN
+        :NEW.status := 'menunggu';
+    END BEFORE EACH ROW;
 
-CREATE TRIGGER trg_deteksi_anomali
-AFTER INSERT ON laporan_harga
-FOR EACH ROW
-EXECUTE FUNCTION fn_deteksi_anomali();
+    AFTER EACH ROW IS
+    BEGIN
+        jumlah_data := jumlah_data + 1;
+        daftar_id(jumlah_data) := :NEW.id_laporan;
+    END AFTER EACH ROW;
+
+    AFTER STATEMENT IS
+        v_laporan laporan_harga%ROWTYPE;
+        v_pembanding NUMBER;
+        v_selisih NUMBER;
+    BEGIN
+        FOR i IN 1 .. jumlah_data LOOP
+
+            SELECT *
+            INTO v_laporan
+            FROM laporan_harga
+            WHERE id_laporan = daftar_id(i);
+
+            -- Menghitung rata-rata 7 hari sebelumnya
+            SELECT AVG(harga)
+            INTO v_pembanding
+            FROM laporan_harga
+            WHERE id_komoditas = v_laporan.id_komoditas
+              AND id_pasar = v_laporan.id_pasar
+              AND status = 'terverifikasi'
+              AND tanggal_laporan >=
+                  v_laporan.tanggal_laporan
+                  - INTERVAL '7' DAY
+              AND tanggal_laporan <
+                  v_laporan.tanggal_laporan;
+
+            -- Menggunakan harga acuan jika belum ada riwayat
+            IF v_pembanding IS NULL THEN
+                SELECT MAX(harga_referensi)
+                    KEEP (
+                        DENSE_RANK LAST
+                        ORDER BY tanggal_berlaku
+                    )
+                INTO v_pembanding
+                FROM harga_acuan
+                WHERE id_komoditas = v_laporan.id_komoditas
+                  AND id_pasar = v_laporan.id_pasar
+                  AND tanggal_berlaku <=
+                      TRUNC(CAST(
+                          v_laporan.tanggal_laporan AS DATE
+                      ));
+            END IF;
+
+            -- Pemeriksaan kewajaran harga
+            IF v_pembanding IS NOT NULL
+               AND v_pembanding > 0 THEN
+
+                v_selisih :=
+                    ABS(v_laporan.harga - v_pembanding)
+                    / v_pembanding * 100;
+
+                IF v_selisih > 20 THEN
+
+                    -- Mencatat harga janggal
+                    INSERT INTO log_anomali (
+                        id_laporan,
+                        harga_dilaporkan,
+                        harga_pembanding,
+                        persentase_selisih
+                    )
+                    VALUES (
+                        v_laporan.id_laporan,
+                        v_laporan.harga,
+                        v_pembanding,
+                        ROUND(v_selisih, 2)
+                    );
+
+                ELSE
+
+                    -- Harga wajar langsung terverifikasi
+                    UPDATE laporan_harga
+                    SET status = 'terverifikasi'
+                    WHERE id_laporan =
+                          v_laporan.id_laporan;
+
+                END IF;
+            END IF;
+
+        END LOOP;
+    END AFTER STATEMENT;
+
+END trg_deteksi_anomali;
+/

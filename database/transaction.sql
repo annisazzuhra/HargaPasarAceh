@@ -1,117 +1,168 @@
-BEGIN;
 
-INSERT INTO langganan_komoditas (
-    id_pengguna,
-    id_komoditas
-)
-SELECT
-    u.id_pengguna,
-    k.id_komoditas
-FROM pengguna u
-CROSS JOIN komoditas k
-WHERE u.id_pengguna = 1
-  AND k.id_komoditas = 1
-ON CONFLICT (id_pengguna, id_komoditas)
-DO NOTHING;
+-- =========================================
+-- HARGAPASAR ACEH
+-- Database: Oracle Database XE
+-- File: transaction.sql
+-- Jalankan dengan mode Manual commit
+-- =========================================
 
-COMMIT;
 
-BEGIN;
+-- 1. KONDISI AWAL DATABASE
+SELECT 'LAPORAN_HARGA' AS tabel, COUNT(*) AS jumlah
+FROM laporan_harga
+UNION ALL
+SELECT 'LOG_ANOMALI', COUNT(*) FROM log_anomali
+UNION ALL
+SELECT 'PERINGATAN_HARGA', COUNT(*)
+FROM peringatan_harga;
 
-INSERT INTO langganan_komoditas (
-    id_pengguna,
-    id_komoditas
-)
-SELECT
-    u.id_pengguna,
-    k.id_komoditas
-FROM pengguna u
-CROSS JOIN komoditas k
-WHERE u.id_pengguna = 1
-  AND k.id_komoditas = 2
-ON CONFLICT (id_pengguna, id_komoditas)
-DO NOTHING;
 
+-- 2. SKENARIO ROLLBACK
+DECLARE
+    v_id_pengguna NUMBER;
+    v_id_laporan NUMBER;
+BEGIN
+    SELECT id_pengguna
+    INTO v_id_pengguna
+    FROM pengguna
+    WHERE email = 'simulasi1@example.invalid';
+
+    -- Harga naik dan menghasilkan peringatan
+    sp_lapor_harga(
+        v_id_pengguna,
+        1,
+        1,
+        17500,
+        v_id_laporan,
+        TIMESTAMP '2026-11-28 12:45:00'
+    );
+
+    -- Harga janggal dan menghasilkan log anomali
+    sp_lapor_harga(
+        v_id_pengguna,
+        1,
+        1,
+        45000,
+        v_id_laporan,
+        TIMESTAMP '2026-11-28 12:45:00'
+    );
+END;
+/
+
+
+-- 3. KONDISI SEBELUM ROLLBACK
+SELECT 'LAPORAN_HARGA' AS tabel, COUNT(*) AS jumlah
+FROM laporan_harga
+UNION ALL
+SELECT 'LOG_ANOMALI', COUNT(*) FROM log_anomali
+UNION ALL
+SELECT 'PERINGATAN_HARGA', COUNT(*)
+FROM peringatan_harga;
+
+
+-- 4. MEMBATALKAN TRANSAKSI
 ROLLBACK;
 
-BEGIN;
-
-INSERT INTO langganan_komoditas (
-    id_pengguna,
-    id_komoditas
-)
-SELECT
-    u.id_pengguna,
-    k.id_komoditas
-FROM pengguna u
-CROSS JOIN komoditas k
-WHERE u.id_pengguna = 1
-  AND k.id_komoditas = 3
-ON CONFLICT (id_pengguna, id_komoditas)
-DO NOTHING;
-
-SAVEPOINT sebelum_perubahan;
-
-UPDATE langganan_komoditas
-SET tanggal_langganan = CURRENT_TIMESTAMP
-WHERE id_pengguna = 1
-  AND id_komoditas = 3;
-
-ROLLBACK TO SAVEPOINT sebelum_perubahan;
-
-COMMIT;
-
-BEGIN;
-
-WITH laporan_diperbarui AS (
-    UPDATE laporan_harga
-    SET status = 'terverifikasi'
-    WHERE id_laporan = 1
-      AND status = 'menunggu'
-    RETURNING
-        id_laporan,
-        id_pengguna,
-        id_komoditas
-)
-INSERT INTO peringatan_harga (
-    id_pengguna,
-    id_komoditas,
-    pesan
-)
-SELECT
-    id_pengguna,
-    id_komoditas,
-    'Laporan harga #' || id_laporan ||
-    ' telah diverifikasi.'
-FROM laporan_diperbarui
-WHERE id_pengguna IS NOT NULL;
-
-COMMIT;
-
-SELECT
-    lk.id_langganan,
-    u.nama AS nama_pengguna,
-    k.nama_komoditas,
-    lk.tanggal_langganan
-FROM langganan_komoditas lk
-JOIN pengguna u
-    ON lk.id_pengguna = u.id_pengguna
-JOIN komoditas k
-    ON lk.id_komoditas = k.id_komoditas
-ORDER BY lk.id_langganan;
-
-SELECT
-    id_laporan,
-    harga,
-    status
+-- 5. KONDISI SESUDAH ROLLBACK
+SELECT 'LAPORAN_HARGA' AS tabel, COUNT(*) AS jumlah
 FROM laporan_harga
-ORDER BY id_laporan;
+UNION ALL
+SELECT 'LOG_ANOMALI', COUNT(*) FROM log_anomali
+UNION ALL
+SELECT 'PERINGATAN_HARGA', COUNT(*)
+FROM peringatan_harga;
 
-SELECT
-    id_peringatan,
-    id_pengguna,
-    id_komoditas,
-    pesan,
-    status
-FROM peringatan_harga
-ORDER BY id_peringatan;
+-- 6. SKENARIO COMMIT
+DECLARE
+    v_id_pengguna NUMBER;
+    v_id_laporan NUMBER;
+BEGIN
+    SELECT id_pengguna
+    INTO v_id_pengguna
+    FROM pengguna
+    WHERE email = 'simulasi1@example.invalid';
+
+    sp_lapor_harga(
+        v_id_pengguna,
+        1,
+        1,
+        17500,
+        v_id_laporan,
+        TIMESTAMP '2026-11-28 12:45:01'
+    );
+END;
+/
+
+
+-- 7. KONDISI SEBELUM COMMIT
+SELECT 'LAPORAN_HARGA' AS tabel, COUNT(*) AS jumlah
+FROM laporan_harga
+UNION ALL
+SELECT 'LOG_ANOMALI', COUNT(*) FROM log_anomali
+UNION ALL
+SELECT 'PERINGATAN_HARGA', COUNT(*)
+FROM peringatan_harga;
+
+
+-- 8. MENYIMPAN TRANSAKSI
+COMMIT;
+
+
+-- 9. PENGUJIAN SETELAH COMMIT
+ROLLBACK;
+
+
+-- 10. MEMERIKSA DATA SETELAH COMMIT
+SELECT 'LAPORAN_HARGA' AS tabel, COUNT(*) AS jumlah
+FROM laporan_harga
+UNION ALL
+SELECT 'LOG_ANOMALI', COUNT(*) FROM log_anomali
+UNION ALL
+SELECT 'PERINGATAN_HARGA', COUNT(*)
+FROM peringatan_harga;
+
+
+-- 11. MEMBERSIHKAN PERINGATAN PENGUJIAN
+DELETE FROM peringatan_harga
+WHERE id_laporan IN (
+    SELECT id_laporan
+    FROM laporan_harga
+    WHERE tanggal_laporan =
+        TIMESTAMP '2026-11-28 12:45:01'
+      AND harga = 17500
+      AND id_pasar = 1
+      AND id_komoditas = 1
+      AND id_pengguna = (
+          SELECT id_pengguna
+          FROM pengguna
+          WHERE email = 'simulasi1@example.invalid'
+      )
+);
+
+
+-- 12. MEMBERSIHKAN LAPORAN PENGUJIAN
+DELETE FROM laporan_harga
+WHERE tanggal_laporan =
+    TIMESTAMP '2026-11-28 12:45:01'
+  AND harga = 17500
+  AND id_pasar = 1
+  AND id_komoditas = 1
+  AND id_pengguna = (
+      SELECT id_pengguna
+      FROM pengguna
+      WHERE email = 'simulasi1@example.invalid'
+  );
+
+
+-- 13. MEMERIKSA HASIL PEMBERSIHAN
+SELECT 'LAPORAN_HARGA' AS tabel, COUNT(*) AS jumlah
+FROM laporan_harga
+UNION ALL
+SELECT 'LOG_ANOMALI', COUNT(*) FROM log_anomali
+UNION ALL
+SELECT 'PERINGATAN_HARGA', COUNT(*)
+FROM peringatan_harga;
+
+
+-- 14. MENYIMPAN PEMBERSIHAN DATA
+COMMIT;
