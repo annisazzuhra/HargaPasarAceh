@@ -1,37 +1,37 @@
+-- 1. VIEW HARGA TERBARU
 CREATE OR REPLACE VIEW vw_harga_terbaru AS
 SELECT
-    lh.id_laporan,
-    lh.id_komoditas,
-    k.nama_komoditas,
-    lh.id_pasar,
-    p.nama_pasar,
-    lh.harga,
-    k.satuan,
-    lh.tanggal_laporan,
-    lh.status
-FROM laporan_harga lh
-JOIN komoditas k
-    ON lh.id_komoditas = k.id_komoditas
-JOIN pasar p
-    ON lh.id_pasar = p.id_pasar
-WHERE lh.status <> 'ditolak';
-
-CREATE OR REPLACE VIEW vw_rata_rata_harga AS
-SELECT
-    k.id_komoditas,
-    k.nama_komoditas,
-    p.id_pasar,
-    p.nama_pasar,
-    AVG(lh.harga) AS rata_rata_harga,
-    COUNT(lh.id_laporan) AS jumlah_laporan
-FROM laporan_harga lh
-JOIN komoditas k
-    ON lh.id_komoditas = k.id_komoditas
-JOIN pasar p
-    ON lh.id_pasar = p.id_pasar
-WHERE lh.status = 'terverifikasi'
-GROUP BY
-    k.id_komoditas,
-    k.nama_komoditas,
-    p.id_pasar,
-    p.nama_pasar;
+    id_laporan,
+    id_pasar,
+    nama_pasar,
+    id_komoditas,
+    nama_komoditas,
+    satuan,
+    harga,
+    tanggal_laporan
+FROM (
+    SELECT
+        l.id_laporan,
+        p.id_pasar,
+        p.nama_pasar,
+        k.id_komoditas,
+        k.nama_komoditas,
+        k.satuan,
+        l.harga,
+        l.tanggal_laporan,
+        ROW_NUMBER() OVER (
+            PARTITION BY
+                l.id_pasar,
+                l.id_komoditas
+            ORDER BY
+                l.tanggal_laporan DESC,
+                l.id_laporan DESC
+        ) AS nomor
+    FROM laporan_harga l
+    JOIN pasar p
+        ON l.id_pasar = p.id_pasar
+    JOIN komoditas k
+        ON l.id_komoditas = k.id_komoditas
+    WHERE l.status = 'terverifikasi'
+)
+WHERE nomor = 1;
