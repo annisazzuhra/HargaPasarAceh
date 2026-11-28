@@ -88,3 +88,75 @@ WHERE p.nama_pasar IN (
     'Pasar Peunayong',
     'Pasar Ulee Kareng'
 );
+
+
+
+-- 5. GENERATOR 5000 LAPORAN HARGA SIMULASI
+INSERT INTO laporan_harga (
+    id_pengguna,
+    id_pasar,
+    id_komoditas,
+    harga,
+    tanggal_laporan,
+    status
+)
+SELECT
+    id_pengguna,
+    id_pasar,
+    id_komoditas,
+    ROUND(
+        harga_referensi *
+        DBMS_RANDOM.VALUE(0.95, 1.05),
+        -2
+    ),
+    tanggal_laporan,
+    'terverifikasi'
+FROM (
+    SELECT
+        u.id_pengguna,
+        a.id_pasar,
+        a.id_komoditas,
+        a.harga_referensi,
+        CAST(
+            a.tanggal_berlaku - d.hari
+            + (8 + MOD(u.id_pengguna, 8)) / 24
+            AS TIMESTAMP
+        ) AS tanggal_laporan,
+        ROW_NUMBER() OVER (
+            ORDER BY d.hari,
+                     a.id_harga_acuan,
+                     u.id_pengguna
+        ) AS nomor
+    FROM harga_acuan a
+    CROSS JOIN pengguna u
+    CROSS JOIN (
+        SELECT LEVEL - 1 AS hari
+        FROM dual
+        CONNECT BY LEVEL <= 32
+    ) d
+    WHERE u.email LIKE 'simulasi%@example.invalid'
+      AND a.tanggal_berlaku = DATE '2026-11-27'
+)
+WHERE nomor <= 5000;
+
+
+-- 6. DATA LANGGANAN KOMODITAS
+INSERT INTO langganan_komoditas (
+    id_pengguna,
+    id_komoditas
+)
+SELECT
+    u.id_pengguna,
+    k.id_komoditas
+FROM pengguna u
+CROSS JOIN komoditas k
+WHERE u.email = 'simulasi1@example.invalid'
+AND k.nama_komoditas IN (
+    'Beras',
+    'Cabai Merah',
+    'Minyak Goreng'
+);
+
+
+-- 7. SIMPAN SELURUH DATA
+COMMIT;
