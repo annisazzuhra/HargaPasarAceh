@@ -181,3 +181,67 @@ BEGIN
 
 END sp_lapor_harga;
 /
+
+-- 4. PROCEDURE VERIFIKASI ADMIN
+CREATE OR REPLACE PROCEDURE sp_verifikasi_laporan (
+    p_id_admin IN NUMBER,
+    p_id_laporan IN NUMBER,
+    p_keputusan IN VARCHAR2
+)
+IS
+    v_admin NUMBER;
+    v_status VARCHAR2(20);
+BEGIN
+    -- Memastikan pengguna adalah admin
+    SELECT COUNT(*)
+    INTO v_admin
+    FROM pengguna
+    WHERE id_pengguna = p_id_admin
+      AND peran = 'admin';
+
+    IF v_admin = 0 THEN
+        RAISE_APPLICATION_ERROR(
+            -20003,
+            'Hanya admin yang dapat memverifikasi.'
+        );
+    END IF;
+
+    -- Memeriksa status dan mengunci laporan
+    SELECT status
+    INTO v_status
+    FROM laporan_harga
+    WHERE id_laporan = p_id_laporan
+    FOR UPDATE;
+
+    IF v_status <> 'menunggu' THEN
+        RAISE_APPLICATION_ERROR(
+            -20004,
+            'Laporan sudah diproses.'
+        );
+    END IF;
+
+    IF p_keputusan = 'terverifikasi' THEN
+
+        UPDATE laporan_harga
+        SET status = 'terverifikasi'
+        WHERE id_laporan = p_id_laporan;
+
+        sp_buat_peringatan(p_id_laporan);
+
+    ELSIF p_keputusan = 'ditolak' THEN
+
+        UPDATE laporan_harga
+        SET status = 'ditolak'
+        WHERE id_laporan = p_id_laporan;
+
+    ELSE
+
+        RAISE_APPLICATION_ERROR(
+            -20005,
+            'Keputusan verifikasi tidak valid.'
+        );
+
+    END IF;
+END sp_verifikasi_laporan;
+/
+
