@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="css/style.css">
     <title>Peringatan Harga - HargaPasar Aceh</title>
     <script src="js/main.js" defer></script>
-    <script src="js/harga.js" defer></script>
+    <script src="js/peringatan.js" defer></script>
 </head>
 <body>
     <nav class="navbar">
@@ -25,27 +25,73 @@
         </div>
     </nav>
 
-    <main class="container">
-        <header class="page-banner">
-            <div>
-                <h1>Peringatan Harga</h1>
-                <p>Informasi laporan harga yang terdeteksi tidak biasa.</p>
-            </div>
-            <div class="banner-emoji" aria-hidden="true">🔔</div>
-        </header>
+<main class="container">
+    <header class="page-banner">
+        <div>
+            <h1>Peringatan Harga</h1>
+            <p>Ikuti komoditas pilihanmu dan dapatkan informasi kenaikan harga.</p>
+        </div>
+        <div class="banner-emoji">🔔</div>
+    </header>
 
-        <section class="content-card">
-            <div id="peringatanList">
-                <div class="empty-state">
-                    <div class="big">🔔</div>
-                    <h3>Belum ada peringatan</h3>
-                    <p>
-                        Fitur peringatan akan menampilkan data anomali
-                        setelah API peringatan diintegrasikan.
-                    </p>
-                </div>
-            </div>
-        </section>
-    </main>
-</body>
-</html>
+    <section class="content-card">
+        <h2>Langganan Komoditas</h2>
+        <p>Pilih komoditas yang ingin kamu pantau.</p>
+
+        <form id="langgananForm">
+            <label for="pilihanLangganan">Pilih Komoditas</label>
+            <select id="pilihanLangganan" required>
+                <option value="">Pilih Komoditas</option>
+            </select>
+
+            <button type="submit" class="btn-primary">
+                Tambah Langganan
+            </button>
+        </form>
+
+        <p id="langgananMessage" class="message"></p>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Komoditas</th>
+                        <th>Tanggal Langganan</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="langgananTable">
+                    <tr>
+                        <td colspan="3">Memuat langganan...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="content-card" style="margin-top: 24px;">
+        <h2>Notifikasi Kenaikan Harga</h2>
+        <p>Peringatan diberikan ketika harga terverifikasi naik minimal 10% dari harga pembanding.</p>
+
+        <p id="peringatanMessage" class="message"></p>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Komoditas</th>
+                        <th>Pesan</th>
+                        <th>Tanggal</th>
+                        <th>Status</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody id="peringatanTable">
+                    <tr>
+                        <td colspan="5">Memuat peringatan...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
