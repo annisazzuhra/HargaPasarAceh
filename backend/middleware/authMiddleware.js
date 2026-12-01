@@ -21,7 +21,7 @@ const verifikasiToken = wrap(async (req, res, next) => {
   }
   const rows = await db.query(
     `SELECT id_pengguna, peran FROM pengguna
-     WHERE id_pengguna = :uid`, { uid: decoded.id_pengguna });
+     WHERE id_pengguna = :p_user_id`, { p_user_id: decoded.id_pengguna });
   if (!rows.length) throw new HttpError(401, 'Pengguna tidak ditemukan');
   req.user = rows[0];
   next();

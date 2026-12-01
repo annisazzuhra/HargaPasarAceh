@@ -232,6 +232,7 @@ if (laporanForm) {
             pesan.className = 'message success';
 
             laporanForm.reset();
+            await muatRiwayatLaporan();
 
         } catch (error) {
             pesan.textContent = error.message;
@@ -355,4 +356,60 @@ document.addEventListener('DOMContentLoaded', () => {
     if (document.getElementById('perbandinganTable')) {
         muatPerbandingan();
     }
+});
+
+
+
+// =================================
+// RIWAYAT LAPORAN PENGGUNA
+// =================================
+
+async function muatRiwayatLaporan() {
+    const tabel = document.getElementById('riwayatLaporanTable');
+
+    if (!tabel || !getToken()) return;
+
+    try {
+        const data = await apiRequest('/laporan-saya');
+
+        if (data.length === 0) {
+            tabel.innerHTML = `
+                <tr>
+                    <td colspan="5">
+                        Belum ada laporan harga.
+                    </td>
+                </tr>
+            `;
+            return;
+        }
+
+        tabel.innerHTML = data.map(item => `
+            <tr>
+                <td>${selKomoditas(item)}</td>
+                <td>${escapeHtml(item.nama_pasar)}</td>
+                <td class="harga-cell">
+                    ${formatRupiah(item.harga)}
+                </td>
+                <td>${formatTanggal(item.tanggal_laporan)}</td>
+                <td>
+                    <span class="status ${escapeHtml(item.status)}">
+                        ${escapeHtml(item.status)}
+                    </span>
+                </td>
+            </tr>
+        `).join('');
+
+    } catch (error) {
+        tabel.innerHTML = `
+            <tr>
+                <td colspan="5">
+                    ${escapeHtml(error.message)}
+                </td>
+            </tr>
+        `;
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    muatRiwayatLaporan();
 });

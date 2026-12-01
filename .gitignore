@@ -1,4 +1,11 @@
+# Dependencies
 node_modules/
+
+# Environment files
 .env
 .env.*
-!.env.example
+
+# Log files
+*.log
+
+!backend/.env.example

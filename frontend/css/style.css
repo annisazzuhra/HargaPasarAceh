@@ -697,3 +697,84 @@ tbody tr:last-child td { border-bottom: none; }
 .btn-primary.btn-light { color: var(--green-dark); }
 
 input[type="search"] { -webkit-appearance: none; appearance: none; }
+
+/* =================================
+   PERBAIKAN TAMPILAN RESPONSIF
+   ================================= */
+
+.navbar {
+    flex-wrap: wrap;
+    gap: 14px 24px;
+    padding: 14px 4%;
+}
+
+.navbar .logo {
+    flex-shrink: 0;
+    font-size: 21px;
+}
+
+.nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+}
+
+.nav-links a,
+.nav-links button {
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.nav-links a:not(.btn-primary) {
+    padding: 8px 12px;
+    font-size: 14px;
+}
+
+.nav-links .btn-outline {
+    padding: 8px 16px;
+}
+
+/* Form langganan */
+#langgananForm .btn-primary {
+    margin-top: 14px;
+}
+
+/* Tabel responsif */
+.table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+/* Tampilan tablet dan HP */
+@media (max-width: 960px) {
+    .navbar {
+        justify-content: center;
+    }
+
+    .nav-links {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+@media (max-width: 600px) {
+    .navbar {
+        position: static;
+        padding: 12px 16px;
+    }
+
+    .navbar .logo {
+        font-size: 18px;
+    }
+
+    .nav-links a:not(.btn-primary),
+    .nav-links button {
+        font-size: 12px;
+        padding: 7px 10px;
+    }
+}

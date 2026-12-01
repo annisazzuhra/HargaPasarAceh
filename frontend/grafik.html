@@ -47,6 +47,26 @@
 
             <p id="grafikMessage" class="message"></p>
         </section>
+
+        <section class="content-card" style="margin-top: 24px;">
+            <h2>Riwayat Perubahan Harga</h2>
+            <p>Pantau perkembangan rata-rata harga harian di setiap pasar.</p>
+
+            <label for="riwayatPasar">Pilih Pasar</label>
+            <select id="riwayatPasar"></select>
+
+            <label for="riwayatKomoditas">Pilih Komoditas</label>
+            <select id="riwayatKomoditas"></select>
+
+            <div class="chart-container">
+                <canvas id="riwayatChart"></canvas>
+            </div>
+
+            <p id="riwayatMessage" class="message">
+                Memuat riwayat harga...
+            </p>
+        </section>
     </main>
 </body>
 </html>
+

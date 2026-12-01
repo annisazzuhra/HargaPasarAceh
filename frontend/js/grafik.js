@@ -168,3 +168,145 @@ document.addEventListener('DOMContentLoaded', async () => {
         pesan.className = 'message error';
     }
 });
+
+
+// =================================
+// GRAFIK RIWAYAT HARGA HARIAN
+// =================================
+
+document.addEventListener('DOMContentLoaded', async () => {
+    const pasar = document.getElementById('riwayatPasar');
+    const komoditas = document.getElementById('riwayatKomoditas');
+    const canvas = document.getElementById('riwayatChart');
+    const pesan = document.getElementById('riwayatMessage');
+
+    if (!pasar || !komoditas || !canvas || !pesan) return;
+
+    if (typeof Chart === 'undefined') {
+        pesan.textContent = 'Library grafik gagal dimuat.';
+        return;
+    }
+
+    let grafik;
+    let nomorRequest = 0;
+
+    try {
+        const [daftarPasar, daftarKomoditas] = await Promise.all([
+            apiRequest('/pasar'),
+            apiRequest('/komoditas')
+        ]);
+
+        pasar.innerHTML = daftarPasar.map(item => `
+            <option value="${item.id_pasar}">
+                ${escapeHtml(item.nama_pasar)}
+            </option>
+        `).join('');
+
+        komoditas.innerHTML = daftarKomoditas.map(item => `
+            <option value="${item.id_komoditas}">
+                ${escapeHtml(item.nama_komoditas)}
+            </option>
+        `).join('');
+
+        pasar.value = '1';
+        komoditas.value = '1';
+
+        async function tampilkanRiwayat() {
+            const request = ++nomorRequest;
+            pesan.textContent = 'Memuat riwayat harga...';
+
+            try {
+                const data = await apiRequest(
+                    `/riwayat?id_pasar=${pasar.value}&id_komoditas=${komoditas.value}`
+                );
+
+                if (request !== nomorRequest) return;
+
+                data.sort((a, b) =>
+                    new Date(a.tanggal) - new Date(b.tanggal)
+                );
+
+                if (grafik) {
+                    grafik.destroy();
+                    grafik = null;
+                }
+
+                if (!data.length) {
+                    pesan.textContent = 'Belum ada riwayat harga.';
+                    return;
+                }
+
+                grafik = new Chart(canvas, {
+                    type: 'line',
+                    data: {
+                        labels: data.map(item =>
+                            formatTanggal(item.tanggal)
+                        ),
+                        datasets: [{
+                            label: 'Rata-rata Harga Harian',
+                            data: data.map(item =>
+                                Number(item.rata_rata_harga)
+                            ),
+                            borderColor: '#1b6b4f',
+                            backgroundColor: 'rgba(27,107,79,0.12)',
+                            borderWidth: 3,
+                            pointRadius: 3,
+                            tension: 0.3,
+                            fill: true
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: true
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: ctx =>
+                                        formatRupiah(ctx.parsed.y)
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                ticks: {
+                                    maxTicksLimit: 8
+                                }
+                            },
+                            y: {
+                                ticks: {
+                                    callback: value =>
+                                        formatRupiah(value)
+                                }
+                            }
+                        }
+                    }
+                });
+
+                pesan.textContent =
+                    `${data.length} hari data harga tersedia.`;
+
+            } catch (error) {
+                if (request !== nomorRequest) return;
+
+                if (grafik) {
+                    grafik.destroy();
+                    grafik = null;
+                }
+
+                pesan.textContent = error.message;
+            }
+        }
+
+        pasar.addEventListener('change', tampilkanRiwayat);
+        komoditas.addEventListener('change', tampilkanRiwayat);
+
+        await tampilkanRiwayat();
+
+    } catch (error) {
+        pesan.textContent = error.message;
+    }
+});
+

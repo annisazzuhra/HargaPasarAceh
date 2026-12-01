@@ -42,9 +42,9 @@ async function getLaporanSaya(req, res) {
     l.tanggal_laporan, l.status
     FROM laporan_harga l JOIN pasar p ON l.id_pasar = p.id_pasar
     JOIN komoditas k ON l.id_komoditas = k.id_komoditas
-    WHERE l.id_pengguna = :uid
+    WHERE l.id_pengguna = :p_user_id
     ORDER BY l.tanggal_laporan DESC, l.id_laporan DESC`,
-    { uid: req.user.id_pengguna }));
+    { p_user_id: req.user.id_pengguna }));
 }
 
 async function tambahLaporan(req, res) {
@@ -53,9 +53,9 @@ async function tambahLaporan(req, res) {
   const nilai = harga(req.body.harga);
   const data = await db.transaction(async conn => {
     const result = await conn.execute(`BEGIN
-      sp_lapor_harga(:uid, :pasar, :komoditas, :nilai, :laporan);
+      sp_lapor_harga(:p_user_id, :pasar, :komoditas, :nilai, :laporan);
     END;`, {
-      uid: req.user.id_pengguna, pasar, komoditas, nilai,
+      p_user_id: req.user.id_pengguna, pasar, komoditas, nilai,
       laporan: { dir: db.oracledb.BIND_OUT, type: db.oracledb.NUMBER }
     });
     const rows = await db.select(conn, `SELECT * FROM laporan_harga
@@ -70,15 +70,15 @@ async function getLangganan(req, res) {
     k.nama_komoditas, k.satuan, l.tanggal_langganan
     FROM langganan_komoditas l
     JOIN komoditas k ON l.id_komoditas = k.id_komoditas
-    WHERE l.id_pengguna = :uid ORDER BY k.nama_komoditas`,
-    { uid: req.user.id_pengguna }));
+    WHERE l.id_pengguna = :p_user_id ORDER BY k.nama_komoditas`,
+    { p_user_id: req.user.id_pengguna }));
 }
 
 async function tambahLangganan(req, res) {
   const komoditas = id(req.body.id_komoditas, 'ID komoditas');
   await db.transaction(conn => conn.execute(`INSERT INTO langganan_komoditas
-    (id_pengguna, id_komoditas) VALUES (:uid, :komoditas)`,
-    { uid: req.user.id_pengguna, komoditas }));
+    (id_pengguna, id_komoditas) VALUES (:p_user_id, :komoditas)`,
+    { p_user_id: req.user.id_pengguna, komoditas }));
   res.status(201).json({ message: 'Langganan berhasil ditambahkan' });
 }
 
@@ -86,8 +86,8 @@ async function hapusLangganan(req, res) {
   const langganan = id(req.params.id, 'ID langganan');
   await db.transaction(async conn => {
     const r = await conn.execute(`DELETE FROM langganan_komoditas
-      WHERE id_langganan = :langganan AND id_pengguna = :uid`,
-      { langganan, uid: req.user.id_pengguna });
+      WHERE id_langganan = :langganan AND id_pengguna = :p_user_id`,
+      { langganan, p_user_id: req.user.id_pengguna });
     if (!r.rowsAffected) throw new HttpError(404, 'Langganan tidak ditemukan');
   });
   res.json({ message: 'Langganan dihapus' });
@@ -99,17 +99,17 @@ async function getPeringatan(req, res) {
     ph.tanggal_peringatan, ph.status
     FROM peringatan_harga ph
     JOIN komoditas k ON ph.id_komoditas = k.id_komoditas
-    WHERE ph.id_pengguna = :uid
+    WHERE ph.id_pengguna = :p_user_id
     ORDER BY ph.tanggal_peringatan DESC, ph.id_peringatan DESC`,
-    { uid: req.user.id_pengguna }));
+    { p_user_id: req.user.id_pengguna }));
 }
 
 async function bacaPeringatan(req, res) {
   const peringatan = id(req.params.id, 'ID peringatan');
   await db.transaction(async conn => {
     const r = await conn.execute(`UPDATE peringatan_harga SET status = 'dibaca'
-      WHERE id_peringatan = :peringatan AND id_pengguna = :uid`,
-      { peringatan, uid: req.user.id_pengguna });
+      WHERE id_peringatan = :peringatan AND id_pengguna = :p_user_id`,
+      { peringatan, p_user_id: req.user.id_pengguna });
     if (!r.rowsAffected) throw new HttpError(404, 'Peringatan tidak ditemukan');
   });
   res.json({ message: 'Peringatan ditandai dibaca' });
