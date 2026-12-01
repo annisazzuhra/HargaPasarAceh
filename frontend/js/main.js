@@ -157,3 +157,32 @@ document.addEventListener('DOMContentLoaded', () => {
     tandaiMenuAktif();
     aktifkanReveal();
 });
+
+
+// =================================
+// MENU KHUSUS ADMIN
+// =================================
+
+document.addEventListener('DOMContentLoaded', () => {
+    const pengguna = getPengguna();
+    const nav = document.querySelector('.nav-links');
+
+    if (!getToken() || pengguna?.peran !== 'admin' || !nav) {
+        return;
+    }
+
+    if (nav.querySelector('a[href="admin.html"]')) {
+        return;
+    }
+
+    const tombolKeluar = nav.querySelector('button');
+
+    if (!tombolKeluar) return;
+
+    const link = document.createElement('a');
+
+    link.href = 'admin.html';
+    link.textContent = 'Verifikasi';
+
+    nav.insertBefore(link, tombolKeluar);
+});

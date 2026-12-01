@@ -1,0 +1,78 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+    <link rel="stylesheet" href="css/style.css">
+    <title>Verifikasi Admin - HargaPasar Aceh</title>
+    <script src="js/main.js" defer></script>
+    <script src="js/admin.js" defer></script>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="dashboard.html" class="logo">
+            <img src="assets/img/favicon.svg" alt="">
+            HargaPasar <span>Aceh</span>
+        </a>
+
+        <div class="nav-links">
+            <a href="dashboard.html">Dashboard</a>
+            <a href="lapor-harga.html">Lapor Harga</a>
+            <a href="grafik.html">Grafik</a>
+            <a href="perbandingan.html">Perbandingan</a>
+            <a href="peringatan.html">Peringatan</a>
+            <a href="admin.html">Verifikasi</a>
+            <button onclick="logout()" class="btn-outline">
+                Keluar
+            </button>
+        </div>
+    </nav>
+
+    <main class="container">
+
+        <header class="page-banner">
+            <div>
+                <h1>Verifikasi Laporan Harga</h1>
+                <p>Tinjau laporan harga yang memerlukan pemeriksaan admin.</p>
+            </div>
+            <div class="banner-emoji">🛡️</div>
+        </header>
+
+        <section class="content-card">
+            <h2>Laporan Menunggu Verifikasi</h2>
+
+            <p>Periksa harga yang dilaporkan dan bandingkan dengan harga pembanding sebelum mengambil keputusan.</p>
+
+            <p id="adminMessage" class="message"></p>
+
+            <div class="table-wrapper" style="overflow-x: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Pelapor</th>
+                            <th>Komoditas</th>
+                            <th>Pasar</th>
+                            <th>Harga Laporan</th>
+                            <th>Harga Pembanding</th>
+                            <th>Selisih</th>
+                            <th>Tanggal</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="adminTable">
+                        <tr>
+                            <td colspan="8">Memuat laporan...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+</body>
+</html>
